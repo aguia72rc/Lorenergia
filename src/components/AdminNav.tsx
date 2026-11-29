@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sun, LayoutDashboard, Users, FileText, BarChart3, Settings, LogOut, SlidersHorizontal, Gauge, MessageCircle, Wallet, Zap } from "lucide-react";
+import { Sun, LayoutDashboard, Users, FileText, BarChart3, Settings, LogOut, SlidersHorizontal, Gauge, MessageCircle, Wallet, Zap, PiggyBank } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 const itens = [
@@ -12,6 +12,7 @@ const itens = [
   { href: "/admin/faturas", label: "Faturas", icon: FileText },
   { href: "/admin/usinas", label: "Usinas", icon: Zap },
   { href: "/admin/cashback", label: "Cashback", icon: Wallet },
+  { href: "/admin/financeiro", label: "Financeiro", icon: PiggyBank },
   { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
   { href: "/admin/planos", label: "Planos", icon: SlidersHorizontal },
   { href: "/admin/parametros", label: "Parâmetros", icon: Gauge },
