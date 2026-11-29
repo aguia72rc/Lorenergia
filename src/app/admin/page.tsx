@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Users, FileText, Wallet, Leaf, Plus, AlertTriangle, Send, TrendingUp, CheckCircle2, Sun, ChevronRight } from "lucide-react";
+import { Users, FileText, Wallet, Leaf, Plus, AlertTriangle, Send, TrendingUp, CheckCircle2, Sun, ChevronRight, PiggyBank } from "lucide-react";
 import { lerUsinas } from "@/lib/sungrow-servidor";
 import { createClient } from "@/lib/supabase/server";
 import { formatBRL, formatKwh, formatReferencia, formatReferenciaCurta, primeiroDiaMesAtual, hojeISO } from "@/lib/format";
@@ -8,6 +8,7 @@ import FaturamentoChart from "@/components/FaturamentoChart";
 import EconomiaChart from "@/components/EconomiaChart";
 import { beneficioDaFatura, economiaPorMes, economiaTotal, type FaturaEconomia } from "@/lib/economia";
 import { AnimatedNumber } from "@/components/motion";
+import { resumoFinanceiro } from "@/lib/financeiro";
 import type { FaturaComCliente, Fatura } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function AdminDashboard() {
   const refMes = primeiroDiaMesAtual();
 
   const usinasPromessa = lerUsinas();
+  const financeiroPromessa = resumoFinanceiro(supabase);
   const [{ count: totalMoradores }, { data: faturasMes }, { data: pendentes }, { data: vencidas }, { data: ultimas }, { data: todasFaturas }] =
     await Promise.all([
       supabase.from("clientes").select("*", { count: "exact", head: true }).eq("ativo", true),
@@ -32,6 +34,8 @@ export default async function AdminDashboard() {
     ]);
 
   const usinas = await usinasPromessa;
+  const financeiro = await financeiroPromessa;
+  const finMes = financeiro.linhas.find((l) => l.ref.slice(0, 7) === refMes.slice(0, 7));
   const receitaMes = (faturasMes ?? []).reduce((s, f) => s + Number(f.valor_liquido), 0);
   const economiaMes = (faturasMes ?? [])
     .filter((f) => f.status !== "cancelada")
@@ -93,6 +97,32 @@ export default async function AdminDashboard() {
         <Kpi icon={<FileText />} titulo="Faturado no mês" valor={receitaMes} fmt="brl" cor="bg-brand-500/15 text-brand-300" />
         <Kpi icon={<Leaf />} titulo="Economia gerada no mês" valor={economiaMes} fmt="brl" cor="bg-eco-500/15 text-eco-300" />
       </div>
+
+      {finMes && !financeiro.erro && (
+        <Link href="/admin/financeiro" className="card card-hover block">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-eco-500/15 text-eco-300">
+                <PiggyBank className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="font-semibold text-white">Financeiro de {formatReferencia(refMes)}</p>
+                <p className="text-xs text-slate-400">
+                  Acumulado desde ago/26: líquido <strong className={financeiro.totais.liquido < 0 ? "text-red-300" : "text-eco-300"}>{formatBRL(financeiro.totais.liquido)}</strong>
+                  {" "}· previsto {formatBRL(financeiro.totais.previsto)}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 text-slate-500" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <FinItem titulo="Faturado" valor={formatBRL(finMes.faturado)} cor="text-white" />
+            <FinItem titulo="Recebido" valor={formatBRL(finMes.recebido)} detalhe={finMes.aberto ? `${formatBRL(finMes.aberto)} em aberto` : "tudo recebido"} cor="text-eco-300" />
+            <FinItem titulo="Custos" valor={formatBRL(finMes.neoenergia + finMes.despesas)} detalhe={`Neoenergia ${formatBRL(finMes.neoenergia)}`} cor="text-amber-300" />
+            <FinItem titulo="Líquido" valor={formatBRL(finMes.liquido)} detalhe={`previsto ${formatBRL(finMes.previsto)}`} cor={finMes.liquido < 0 ? "text-red-300" : "text-eco-300"} />
+          </div>
+        </Link>
+      )}
 
       {usinas.conectado && usinas.usinas.length > 0 && (
         <Link href="/admin/usinas" className="card card-hover flex flex-wrap items-center justify-between gap-4">
@@ -232,6 +262,16 @@ function MiniKpi({ icon, titulo, valor, cor }: { icon: React.ReactNode; titulo: 
       <p className="mt-0.5 text-lg font-bold text-white">
         <AnimatedNumber value={valor} format="brl" />
       </p>
+    </div>
+  );
+}
+
+function FinItem({ titulo, valor, detalhe, cor }: { titulo: string; valor: string; detalhe?: string; cor: string }) {
+  return (
+    <div className="rounded-xl bg-white/5 p-3">
+      <p className="text-xs text-slate-400">{titulo}</p>
+      <p className={`mt-0.5 font-bold ${cor}`}>{valor}</p>
+      {detalhe && <p className="mt-0.5 text-xs text-slate-500">{detalhe}</p>}
     </div>
   );
 }
