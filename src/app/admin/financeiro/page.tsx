@@ -2,79 +2,17 @@ import { TrendingUp, HandCoins, Receipt, PiggyBank } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatBRL, formatReferencia, formatReferenciaCurta, primeiroDiaMesAtual } from "@/lib/format";
 import { NovaDespesaForm, ExcluirDespesaButton } from "@/components/DespesasForm";
+import { resumoFinanceiro, INICIO_FINANCEIRO } from "@/lib/financeiro";
 
 export const dynamic = "force-dynamic";
-
-/** O Financeiro começa em agosto/2026: antes disso as contas da Neoenergia não estão no sistema. */
-const INICIO = "2026-08-01";
-
-interface Linha {
-  ref: string;
-  faturado: number;
-  recebido: number;
-  aberto: number;
-  neoenergia: number;
-  contasNeo: number;
-  despesas: number;
-}
-
-const soma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const r2 = (v: number) => Math.round(v * 100) / 100;
-
-function mesesEntre(inicio: string, fim: string): string[] {
-  const out: string[] = [];
-  let [a, m] = inicio.split("-").map(Number);
-  const [af, mf] = fim.split("-").map(Number);
-  while (a < af || (a === af && m <= mf)) {
-    out.push(`${a}-${String(m).padStart(2, "0")}-01`);
-    m += 1;
-    if (m > 12) { m = 1; a += 1; }
-  }
-  return out;
-}
 
 export default async function FinanceiroPage() {
   const supabase = await createClient();
 
-  const [fat, neo, desp] = await Promise.all([
-    supabase.from("faturas").select("referencia, valor_liquido, valor_pago, status").eq("publicada", true).gte("referencia", INICIO),
-    supabase.from("contas_neoenergia").select("referencia, total_pagar").gte("referencia", INICIO),
-    supabase.from("despesas").select("id, referencia, categoria, descricao, valor").gte("referencia", INICIO).order("referencia", { ascending: false }).order("criado_em", { ascending: false }),
-  ]);
-
-  const semTabela = desp.error && /despesas/.test(desp.error.message);
-  const erro = fat.error?.message || neo.error?.message || (!semTabela ? desp.error?.message : null);
-
-  const faturas = (fat.data ?? []) as { referencia: string; valor_liquido: number; valor_pago: number | null; status: string }[];
-  const contas = (neo.data ?? []) as { referencia: string; total_pagar: number | null }[];
-  const despesas = (semTabela ? [] : desp.data ?? []) as { id: string; referencia: string; categoria: string; descricao: string; valor: number }[];
-
-  const ultimo = [primeiroDiaMesAtual(), ...faturas.map((f) => f.referencia), ...contas.map((c) => c.referencia)].sort().at(-1)!;
-  const linhas: Linha[] = mesesEntre(INICIO, ultimo).map((ref) => {
-    const doMes = faturas.filter((f) => f.referencia.slice(0, 7) === ref.slice(0, 7));
-    const pagas = doMes.filter((f) => f.status === "paga");
-    const contasMes = contas.filter((c) => c.referencia.slice(0, 7) === ref.slice(0, 7));
-    return {
-      ref,
-      faturado: r2(soma(doMes.map((f) => Number(f.valor_liquido) || 0))),
-      recebido: r2(soma(pagas.map((f) => Number(f.valor_pago ?? f.valor_liquido) || 0))),
-      aberto: r2(soma(doMes.filter((f) => f.status !== "paga").map((f) => Number(f.valor_liquido) || 0))),
-      neoenergia: r2(soma(contasMes.map((c) => Number(c.total_pagar) || 0))),
-      contasNeo: contasMes.length,
-      despesas: r2(soma(despesas.filter((d) => d.referencia.slice(0, 7) === ref.slice(0, 7)).map((d) => Number(d.valor) || 0))),
-    };
-  }).filter((l) => l.faturado || l.neoenergia || l.despesas || l.ref <= primeiroDiaMesAtual());
-
-  const tot = {
-    faturado: soma(linhas.map((l) => l.faturado)),
-    recebido: soma(linhas.map((l) => l.recebido)),
-    aberto: soma(linhas.map((l) => l.aberto)),
-    neoenergia: soma(linhas.map((l) => l.neoenergia)),
-    despesas: soma(linhas.map((l) => l.despesas)),
-  };
+  const { linhas, totais: tot, despesas, semTabelaDespesas: semTabela, erro } = await resumoFinanceiro(supabase);
   const custos = tot.neoenergia + tot.despesas;
-  const liquido = tot.recebido - custos;
-  const previsto = tot.faturado - custos;
+  const liquido = tot.liquido;
+  const previsto = tot.previsto;
   const margem = tot.recebido > 0 ? Math.round((liquido / tot.recebido) * 100) : 0;
   const corValor = (v: number) => (v < 0 ? "text-red-300" : "text-eco-300");
 
@@ -83,7 +21,7 @@ export default async function FinanceiroPage() {
       <div>
         <h1 className="text-2xl font-bold text-white">Financeiro</h1>
         <p className="text-sm text-slate-400">
-          Rendimento bruto e líquido da Lorenergia, mês a mês, desde {formatReferencia(INICIO)}.
+          Rendimento bruto e líquido da Lorenergia, mês a mês, desde {formatReferencia(INICIO_FINANCEIRO)}.
         </p>
       </div>
 
@@ -117,8 +55,8 @@ export default async function FinanceiroPage() {
           </thead>
           <tbody>
             {linhas.map((l) => {
-              const liq = l.recebido - l.neoenergia - l.despesas;
-              const prev = l.faturado - l.neoenergia - l.despesas;
+              const liq = l.liquido;
+              const prev = l.previsto;
               return (
                 <tr key={l.ref} className="border-b border-white/5 last:border-0">
                   <td className="py-3 font-medium capitalize text-white">{formatReferenciaCurta(l.ref)}</td>
