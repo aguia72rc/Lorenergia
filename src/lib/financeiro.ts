@@ -44,16 +44,20 @@ function mesesEntre(inicio: string, fim: string): string[] {
 }
 
 export async function resumoFinanceiro(supabase: SupabaseClient): Promise<ResumoFinanceiro> {
-  const [fat, neo, desp] = await Promise.all([
-    supabase.from("faturas").select("referencia, valor_liquido, valor_pago, status").eq("publicada", true).neq("status", "cancelada").gte("referencia", INICIO_FINANCEIRO),
-    supabase.from("contas_neoenergia").select("referencia, total_pagar").gte("referencia", INICIO_FINANCEIRO),
+  const [fat, neo, desp, ctrl] = await Promise.all([
+    supabase.from("faturas").select("cliente_id, referencia, valor_liquido, valor_pago, status").eq("publicada", true).neq("status", "cancelada").gte("referencia", INICIO_FINANCEIRO),
+    supabase.from("contas_neoenergia").select("referencia, total_pagar").eq("paga_pelo_cliente", false).gte("referencia", INICIO_FINANCEIRO),
     supabase.from("despesas").select("id, referencia, categoria, descricao, valor").gte("referencia", INICIO_FINANCEIRO).order("referencia", { ascending: false }).order("criado_em", { ascending: false }),
+    // Imóveis lançados só para controle (ex.: o apartamento do Ramon) não entram como receita
+    supabase.from("clientes").select("id").eq("somente_controle", true),
   ]);
 
   const semTabelaDespesas = Boolean(desp.error && /despesas/.test(desp.error.message));
   const erro = fat.error?.message || neo.error?.message || (!semTabelaDespesas ? desp.error?.message : null) || null;
 
-  const faturas = (fat.data ?? []) as { referencia: string; valor_liquido: number; valor_pago: number | null; status: string }[];
+  const soControle = new Set(((ctrl.error ? [] : ctrl.data) ?? []).map((c: { id: string }) => c.id));
+  const faturas = ((fat.data ?? []) as { cliente_id: string; referencia: string; valor_liquido: number; valor_pago: number | null; status: string }[])
+    .filter((f) => !soControle.has(f.cliente_id));
   const contas = (neo.data ?? []) as { referencia: string; total_pagar: number | null }[];
   const despesas = (semTabelaDespesas ? [] : desp.data ?? []) as Despesa[];
 
