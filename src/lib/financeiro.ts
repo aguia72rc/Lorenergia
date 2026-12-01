@@ -46,7 +46,7 @@ function mesesEntre(inicio: string, fim: string): string[] {
 export async function resumoFinanceiro(supabase: SupabaseClient): Promise<ResumoFinanceiro> {
   const [fat, neo, desp, ctrl] = await Promise.all([
     supabase.from("faturas").select("cliente_id, referencia, valor_liquido, valor_pago, status").eq("publicada", true).neq("status", "cancelada").gte("referencia", INICIO_FINANCEIRO),
-    supabase.from("contas_neoenergia").select("referencia, total_pagar").gte("referencia", INICIO_FINANCEIRO),
+    supabase.from("contas_neoenergia").select("referencia, total_pagar").eq("paga_pelo_cliente", false).gte("referencia", INICIO_FINANCEIRO),
     supabase.from("despesas").select("id, referencia, categoria, descricao, valor").gte("referencia", INICIO_FINANCEIRO).order("referencia", { ascending: false }).order("criado_em", { ascending: false }),
     // Imóveis lançados só para controle (ex.: o apartamento do Ramon) não entram como receita
     supabase.from("clientes").select("id").eq("somente_controle", true),
