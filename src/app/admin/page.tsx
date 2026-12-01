@@ -19,30 +19,34 @@ export default async function AdminDashboard() {
 
   const usinasPromessa = lerUsinas();
   const financeiroPromessa = resumoFinanceiro(supabase);
-  const [{ count: totalMoradores }, { data: faturasMes }, { data: pendentes }, { data: vencidas }, { data: ultimas }, { data: todasFaturas }] =
+  const [{ count: totalMoradores }, { data: faturasMes }, { data: pendentes }, { data: vencidas }, { data: ultimas }, { data: todasFaturas }, { data: controle }] =
     await Promise.all([
       supabase.from("clientes").select("*", { count: "exact", head: true }).eq("ativo", true),
-      supabase.from("faturas").select("valor_liquido, economia, cashback_valor, modalidade_beneficio, referencia, status").eq("publicada", true).eq("referencia", refMes),
-      supabase.from("faturas").select("valor_liquido").eq("publicada", true).eq("status", "pendente"),
-      supabase.from("faturas").select("valor_liquido").eq("publicada", true).eq("status", "pendente").lt("vencimento", hojeISO()),
+      supabase.from("faturas").select("cliente_id, valor_liquido, economia, cashback_valor, modalidade_beneficio, referencia, status").eq("publicada", true).eq("referencia", refMes),
+      supabase.from("faturas").select("cliente_id, valor_liquido").eq("publicada", true).eq("status", "pendente"),
+      supabase.from("faturas").select("cliente_id, valor_liquido").eq("publicada", true).eq("status", "pendente").lt("vencimento", hojeISO()),
       supabase
         .from("faturas")
         .select("*, clientes(id, nome, unidade, telefone, email)")
         .order("created_at", { ascending: false })
         .limit(5),
-      supabase.from("faturas").select("referencia, valor_liquido, status, economia, cashback_valor, modalidade_beneficio").eq("publicada", true),
+      supabase.from("faturas").select("cliente_id, referencia, valor_liquido, status, economia, cashback_valor, modalidade_beneficio").eq("publicada", true),
+      // Imóveis lançados só para controle (ex.: o apartamento do Ramon) não contam como receita
+      supabase.from("clientes").select("id").eq("somente_controle", true),
     ]);
 
   const usinas = await usinasPromessa;
   const financeiro = await financeiroPromessa;
   const finMes = financeiro.linhas.find((l) => l.ref.slice(0, 7) === refMes.slice(0, 7));
-  const receitaMes = (faturasMes ?? []).reduce((s, f) => s + Number(f.valor_liquido), 0);
+  const soControle = new Set((controle ?? []).map((c) => c.id as string));
+  const contaReceita = (f: { cliente_id?: string | null }) => !soControle.has(f.cliente_id ?? "");
+  const receitaMes = (faturasMes ?? []).filter(contaReceita).reduce((s, f) => s + Number(f.valor_liquido), 0);
   const economiaMes = (faturasMes ?? [])
     .filter((f) => f.status !== "cancelada")
     .reduce((s, f) => s + beneficioDaFatura(f as FaturaEconomia), 0);
-  const totalPendente = (pendentes ?? []).reduce((s, f) => s + Number(f.valor_liquido), 0);
-  const totalVencido = (vencidas ?? []).reduce((s, f) => s + Number(f.valor_liquido), 0);
-  const qtdVencidas = (vencidas ?? []).length;
+  const totalPendente = (pendentes ?? []).filter(contaReceita).reduce((s, f) => s + Number(f.valor_liquido), 0);
+  const totalVencido = (vencidas ?? []).filter(contaReceita).reduce((s, f) => s + Number(f.valor_liquido), 0);
+  const qtdVencidas = (vencidas ?? []).filter(contaReceita).length;
 
   // ---- Faturamento da Lorenergia, mês a mês (acumulado) ----
   // Faturado = todas as faturas emitidas (exceto canceladas).
@@ -50,8 +54,8 @@ export default async function AdminDashboard() {
   type FaturaFat = Pick<Fatura, "referencia" | "valor_liquido" | "status">;
   const faturadoPorMes = new Map<string, number>();
   const recebidoPorMes = new Map<string, number>();
-  for (const f of (todasFaturas ?? []) as FaturaFat[]) {
-    if (f.status === "cancelada") continue;
+  for (const f of (todasFaturas ?? []) as (FaturaFat & { cliente_id?: string | null })[]) {
+    if (f.status === "cancelada" || !contaReceita(f)) continue;
     faturadoPorMes.set(f.referencia, (faturadoPorMes.get(f.referencia) ?? 0) + Number(f.valor_liquido));
     if (f.status === "paga") {
       recebidoPorMes.set(f.referencia, (recebidoPorMes.get(f.referencia) ?? 0) + Number(f.valor_liquido));
