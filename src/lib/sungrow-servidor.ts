@@ -165,8 +165,6 @@ export interface UsinaPainel {
   curva: PontoCurva[];
   lidoEm: string;
   dados: unknown;
-  /** Aparece no portal dos moradores (escolha do admin; padrão: não). */
-  exibirPortal: boolean;
 }
 
 export interface EstadoSungrow {
@@ -193,7 +191,6 @@ interface LinhaUsina {
   curva_lida_em: string | null;
   dados: unknown;
   lido_em: string;
-  exibir_portal?: boolean | null;
 }
 
 async function buscarCurva(token: string, psId: string): Promise<PontoCurva[]> {
@@ -290,7 +287,7 @@ const vazio = (parcial: Partial<EstadoSungrow>): EstadoSungrow => ({
  * Estado das usinas para as telas. Usa o que está gravado se tiver menos de
  * 5 minutos; senão consulta a Sungrow. Nunca lança: erros vêm em `erro`.
  */
-export async function lerUsinas(opcoes: { forcar?: boolean; somentePortal?: boolean } = {}): Promise<EstadoSungrow> {
+export async function lerUsinas(opcoes: { forcar?: boolean } = {}): Promise<EstadoSungrow> {
   if (!sungrowConfigurado()) return vazio({});
   let db: Db;
   try {
@@ -325,7 +322,7 @@ export async function lerUsinas(opcoes: { forcar?: boolean; somentePortal?: bool
   const hoje = hojeISO();
   const agoraMs = Date.now();
 
-  let usinas: UsinaPainel[] = linhas.map((l) => {
+  const usinas: UsinaPainel[] = linhas.map((l) => {
     const m = geracaoDoMes((diasMes ?? []).filter((d) => d.ps_id === l.ps_id) as { dia: string; geracao_kwh: number }[], hoje);
     const lidaHoje = dataNoRecife(new Date(l.lido_em)) === hoje;
     return {
@@ -341,12 +338,9 @@ export async function lerUsinas(opcoes: { forcar?: boolean; somentePortal?: bool
       curva: l.curva_lida_em && dataNoRecife(new Date(l.curva_lida_em)) === hoje ? l.curva_hoje ?? [] : [],
       lidoEm: l.lido_em,
       dados: l.dados,
-      exibirPortal: l.exibir_portal === true,
     };
   });
 
-  // Portal dos moradores: só as usinas que o admin liberou.
-  if (opcoes.somentePortal) usinas = usinas.filter((u) => u.exibirPortal);
   const soma = (f: (u: UsinaPainel) => number | null) => usinas.reduce((s, u) => s + (f(u) ?? 0), 0);
   return vazio({
     conectado: true,
@@ -364,9 +358,3 @@ export async function lerUsinas(opcoes: { forcar?: boolean; somentePortal?: bool
   });
 }
 
-/** Liga/desliga a exibição de uma usina no portal dos moradores. */
-export async function definirExibirPortal(psId: string, exibir: boolean) {
-  const db = createAdminClient();
-  const { error } = await db.from("usinas").update({ exibir_portal: exibir }).eq("ps_id", psId);
-  if (error) throw new ErroSungrow("Não foi possível salvar. A migração 0035 foi rodada?");
-}

@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Leaf, Wallet, FileText, TrendingDown, ChevronRight, Home, ExternalLink, AlertTriangle, ReceiptText, Sun } from "lucide-react";
-import { lerUsinas } from "@/lib/sungrow-servidor";
+import { Leaf, Wallet, FileText, TrendingDown, ChevronRight, AlertTriangle, ReceiptText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSessao } from "@/lib/auth";
-import { formatBRL, formatKwh, formatReferencia, formatData, formatReferenciaCurta, hojeISO, dataNoRecife } from "@/lib/format";
+import { formatBRL, formatReferencia, formatData, formatReferenciaCurta, hojeISO, dataNoRecife } from "@/lib/format";
 import { calcularEncargosAtraso } from "@/lib/atraso";
 import { resumoPagamento } from "@/lib/pagamento";
 import StatusBadge from "@/components/StatusBadge";
@@ -51,7 +50,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
   };
   const qsUnidade = unidadeSel ? `unidade=${unidadeSel.id}` : "";
 
-  const [{ data: cliente }, { data: faturas }, { data: config }, usinas] = await Promise.all([
+  const [{ data: cliente }, { data: faturas }, { data: config }] = await Promise.all([
     supabase.from("clientes").select("*").eq("id", unidadeSel?.id ?? sessao.profile.cliente_id).single(),
     supabase
       .from("faturas")
@@ -59,7 +58,6 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       .in("cliente_id", idsSel)
       .order("referencia", { ascending: false }),
     supabase.from("configuracoes").select("*").eq("id", 1).single(),
-    lerUsinas({ somentePortal: true }), // só as usinas liberadas pelo admin, e só os totais
   ]);
 
   const c = cliente as Cliente;
@@ -173,28 +171,6 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
         </div>
       )}
 
-      {usinas.conectado && usinas.usinas.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-400/30 bg-brand-500/[0.07] p-5">
-          <div className="flex min-w-0 items-center gap-4">
-            <span className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-500/20 text-brand-300">
-              {usinas.totais.potenciaW >= 10 && <span className="absolute inset-0 rounded-xl bg-brand-400/20 animate-pulse" />}
-              <Sun className="relative h-6 w-6" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-semibold text-white">
-                A usina gerou <span className="text-brand-300">{formatKwh(usinas.totais.hojeKwh)}</span> hoje ☀️
-              </p>
-              <p className="text-sm text-slate-300">
-                {usinas.totais.potenciaW >= 10
-                  ? `Gerando agora: ${(usinas.totais.potenciaW / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} kW de energia limpa.`
-                  : "Energia limpa gerada pelo sol para você."}
-                {usinas.totais.mesKwh > 0 && ` No mês: ${formatKwh(usinas.totais.mesKwh)}.`}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
       {reciboRecente && (
         <Link
           href={`/recibo/${reciboRecente.id}`}
@@ -287,28 +263,6 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
         <Kpi icon={<Wallet />} titulo="Em aberto" valor={totalPendente} fmt="brl" cor="bg-amber-500/15 text-amber-300" />
         <Kpi icon={<FileText />} titulo="Faturas" valor={lista.length} cor="bg-blue-500/15 text-blue-300" />
       </div>
-
-      {/* Link para site externo (Meu Aluguel) */}
-      <a
-        href="https://meualuguel.vercel.app/#/login"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-400/30 p-5 transition-colors hover:border-brand-400/60"
-        style={{ background: "linear-gradient(120deg, rgba(255,176,32,0.14), rgba(34,211,238,0.08))" }}
-      >
-        <div className="flex items-center gap-4">
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500/15 text-brand-300">
-            <Home className="h-6 w-6" />
-          </span>
-          <div>
-            <p className="font-semibold text-white">Meu Aluguel</p>
-            <p className="text-sm text-slate-400">Acesse o portal do seu aluguel.</p>
-          </div>
-        </div>
-        <span className="btn-primary shrink-0">
-          Acessar <ExternalLink className="h-4 w-4" />
-        </span>
-      </a>
 
       {economiaTotal > 0 && (
         <div className="relative overflow-hidden rounded-2xl border border-eco-500/30 p-6"
