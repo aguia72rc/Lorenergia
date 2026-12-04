@@ -12,9 +12,6 @@ export const whatsappLink =
 /** Fonte dos títulos. */
 export const AR = "'Archivo',sans-serif";
 
-/** Geração mensal da usina (kWh), como aparece no site. Mude aqui quando a usina crescer. */
-export const GERACAO_KWH_MES = "4.000";
-
 export const pains = [
   "Você abre a fatura da Neoenergia todo mês e sente aquele aperto — de novo.",
   "Você já pensou em energia solar, mas achou que precisava gastar R$15-20 mil e esperar meses de obra.",
