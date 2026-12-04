@@ -1,25 +1,9 @@
-import { formatReferencia } from "@/lib/format";
-import type { ResumoPublico } from "@/lib/resumo-publico";
-import { AR, GERACAO_KWH_MES, whatsappLink, pains, benefits, stack, sims, objections } from "@/content/landing";
+import { AR, whatsappLink, pains, benefits, stack, sims, objections } from "@/content/landing";
 
 /**
  * Seções da landing page, na ordem em que aparecem. Os textos em lista (dores,
  * benefícios, simulações, objeções, perguntas) ficam em src/content/landing.ts.
  */
-
-/** Bloco "economia total gerada" do destaque. Não aparece se ainda não há dado. */
-function EconomiaTotal({ resumo }: { resumo: ResumoPublico | null }) {
-  if (!resumo) return null;
-  // Arredonda para baixo: nunca anunciar mais do que foi de fato economizado.
-  const valor = Math.floor(resumo.economiaTotal).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-  const atualizado = resumo.ultimaReferencia ? ` • atualizado até ${formatReferencia(resumo.ultimaReferencia)}` : "";
-  return (
-    <div style={{ gridColumn: "1 / -1", paddingTop: "18px", borderTop: "1px solid rgba(255,246,227,.12)" }}>
-      <div style={{ fontFamily: AR, fontWeight: "900", fontSize: "34px", color: "#FFB21A", lineHeight: "1.1" }}>{valor}</div>
-      <div style={{ fontSize: "13px", color: "rgba(255,246,227,.6)", lineHeight: "1.35", marginTop: "2px" }}>já economizados pelas famílias da Lorenergia{atualizado}</div>
-    </div>
-  );
-}
 
 export function FaixaTopo() {
   return (
@@ -29,7 +13,7 @@ export function FaixaTopo() {
   );
 }
 
-export function Hero({ familias, resumo }: { familias: number; resumo: ResumoPublico | null }) {
+export function Hero() {
   return (
     <section style={{ position: "relative", overflow: "hidden", background: "radial-gradient(120% 90% at 85% 0%, #1D2942 0%, #0B1017 58%)", color: "#FFF6E3" }}>
       <div style={{ position: "absolute", top: "-180px", right: "-140px", width: "620px", height: "620px", borderRadius: "50%", background: "radial-gradient(circle,rgba(255,178,26,.28) 0%,rgba(255,178,26,0) 68%)" }}></div>
@@ -78,17 +62,6 @@ export function Hero({ familias, resumo }: { familias: number; resumo: ResumoPub
                 <span style={{ fontSize: "15px", color: "#FFD98A" }}>Com a Lorenergia</span>
                 <span style={{ fontFamily: AR, fontWeight: "900", fontSize: "34px", color: "#FFB21A" }}>R$ 280</span>
               </div>
-            </div>
-            <div style={{ marginTop: "22px", paddingTop: "22px", borderTop: "1px solid rgba(255,246,227,.12)", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "18px" }}>
-              <div>
-                <div style={{ fontFamily: AR, fontWeight: "900", fontSize: "30px", color: "#FFF6E3" }}>{familias}</div>
-                <div style={{ fontSize: "13px", color: "rgba(255,246,227,.6)", lineHeight: "1.35" }}>famílias já economizam em PE</div>
-              </div>
-              <div>
-                <div style={{ fontFamily: AR, fontWeight: "900", fontSize: "30px", color: "#FFF6E3" }}>{GERACAO_KWH_MES}</div>
-                <div style={{ fontSize: "13px", color: "rgba(255,246,227,.6)", lineHeight: "1.35" }}>kWh/mês gerados na usina</div>
-              </div>
-              <EconomiaTotal resumo={resumo} />
             </div>
           </div>
         </div>
@@ -253,14 +226,10 @@ export function Garantia() {
 export function Capacidade() {
   return (
     <section className="lp-sec" style={{ maxWidth: "1180px", margin: "0 auto", padding: "96px 28px 0" }}>
-      <div className="lp-grid lp-pad" style={{ border: "1px solid #EAE2D4", background: "#FFFFFF", borderRadius: "22px", padding: "44px 48px", display: "grid", gridTemplateColumns: "1fr auto", gap: "40px", alignItems: "center" }}>
+      <div className="lp-pad" style={{ border: "1px solid #EAE2D4", background: "#FFFFFF", borderRadius: "22px", padding: "44px 48px" }}>
         <div>
           <h2 className="lp-h2" style={{ fontFamily: AR, fontWeight: "800", fontSize: "32px", letterSpacing: "-.03em", margin: "0 0 14px" }}>Nossa usina tem capacidade limitada.</h2>
-          <p style={{ fontSize: "17px", lineHeight: "1.6", color: "#4A5361", margin: "0", maxWidth: "640px" }}>Hoje operamos 1 usina com geração total de {GERACAO_KWH_MES} kWh/mês. Cada família que entra ocupa parte dessa capacidade — quando ela é preenchida, entramos em lista de espera até a próxima expansão. Quanto antes você assinar, mais cedo o desconto aparece na sua conta.</p>
-        </div>
-        <div style={{ textAlign: "center", padding: "26px 34px", borderRadius: "18px", background: "#FFF6E3" }}>
-          <div style={{ fontFamily: AR, fontWeight: "900", fontSize: "44px", color: "#B8801A", letterSpacing: "-.03em", lineHeight: "1" }}>{GERACAO_KWH_MES}</div>
-          <div style={{ fontSize: "14px", color: "#7A8493", marginTop: "6px" }}>kWh/mês disponíveis</div>
+          <p style={{ fontSize: "17px", lineHeight: "1.6", color: "#4A5361", margin: "0", maxWidth: "640px" }}>Hoje operamos 1 usina, e a energia que ela gera é dividida entre as famílias atendidas. Cada família que entra ocupa parte dessa capacidade — quando ela é preenchida, entramos em lista de espera até a próxima expansão. Quanto antes você assinar, mais cedo o desconto aparece na sua conta.</p>
         </div>
       </div>
     </section>

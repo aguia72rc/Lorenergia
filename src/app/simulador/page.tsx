@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import SimuladorPublico from "@/components/SimuladorPublico";
 import CabecalhoPublico from "@/components/landing/CabecalhoPublico";
-import { getResumoPublico } from "@/lib/resumo-publico";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +19,6 @@ export default async function SimuladorPage() {
     .order("desconto_percentual", { ascending: false });
   const planos = ((data ?? []) as PlanoRow[]).map((p) => ({ codigo: p.codigo, nome: p.nome, desconto: Number(p.desconto_percentual) }));
 
-  const resumo = await getResumoPublico();
-
   return (
     <main className="lp" style={{ fontFamily: "'IBM Plex Sans',system-ui,sans-serif", color: "#0B1017", background: "#FBF7F0", minHeight: "100vh" }}>
       <CabecalhoPublico
@@ -29,7 +26,7 @@ export default async function SimuladorPage() {
         subtitulo="Em segundos você descobre o valor que deixa de pagar todo mês, sem obra, sem instalar nada e sem mensalidade. Basta informar o seu consumo. É grátis e sem compromisso."
       />
       <div className="lp-sec" style={{ maxWidth: "860px", margin: "0 auto", padding: "36px 28px 72px" }}>
-        <SimuladorPublico planos={planos} prova={resumo ? { economiaTotal: resumo.economiaTotal, familias: resumo.familias } : null} />
+        <SimuladorPublico planos={planos} />
         <p style={{ margin: "28px 0 0", textAlign: "center", fontSize: "13px", color: "#7A8493" }}>
           A economia mostrada é uma estimativa com base no consumo informado e na tarifa vigente, e não uma garantia de desconto.
         </p>

@@ -6,11 +6,6 @@ import { AR, WHATSAPP } from "@/content/landing";
 
 const brl = (n: number) => "R$ " + Math.round(n).toLocaleString("pt-BR");
 
-export interface ProvaSocial {
-  economiaTotal: number; // R$ já economizados pelos moradores
-  familias: number | null;
-}
-
 function Barra({ rotulo, valor, fracao, cor }: { rotulo: string; valor: string; fracao: number; cor: string }) {
   const pct = Math.max(8, Math.min(100, Math.round(fracao * 100)));
   return (
@@ -29,11 +24,9 @@ function Barra({ rotulo, valor, fracao, cor }: { rotulo: string; valor: string; 
 /** Simulador público, no visual da landing: formulário claro e resultado em painel escuro. */
 export default function SimuladorPublico({
   planos,
-  prova,
   resultadoInicial = null,
 }: {
   planos: { codigo: string; nome: string; desconto: number }[];
-  prova?: ProvaSocial | null;
   /** Só para testes de tela: abre já mostrando um resultado. */
   resultadoInicial?: ResultadoPublico | null;
 }) {
@@ -170,13 +163,6 @@ export default function SimuladorPublico({
               <li>🚫 Sem mensalidade</li>
               <li>☀️ Você usa energia solar de verdade, limpa e mais barata</li>
             </ul>
-            {prova && prova.economiaTotal > 0 && (
-              <p style={{ margin: "18px 0 0", fontSize: "15px", color: "rgba(255,246,227,.78)" }}>
-                Quem já aderiu economizou <strong style={{ color: "#FFB21A" }}>{brl(prova.economiaTotal)}</strong>
-                {prova.familias ? <> em conjunto, em <strong style={{ color: "#FFF6E3" }}>{prova.familias} famílias</strong></> : null}.
-              </p>
-            )}
-
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 16px", marginTop: "24px" }}>
               <a
                 href={linkWhatsapp}
